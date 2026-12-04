@@ -77,20 +77,19 @@ keycloak:
 # Public ingress. Unlike dopamine-kick — whose SPA has its own ingress and hits
 # the BFF only for /api — the coffee-journal SPA is served *through* this BFF via
 # the YARP app-route catch-all, so the BFF is the sole public entrypoint and owns
-# the ingress. Routes to the BFF service (authgateway-bff-svc:5224).
+# the public route. Routes to the BFF service (authgateway-bff-svc:5224).
+# TLS and the HTTP->HTTPS redirect are handled by the traefik Gateway (listener
+# https-coffee-journal and the https-redirect route in portfolio-cluster).
 ingress:
+  enabled: false
+
+httpRoute:
   enabled: true
-  className: "nginx"
   annotations:
-    cert-manager.io/cluster-issuer: "letsencrypt"
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
-    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
-  hosts:
-    - host: app.coffeesjournal.com
-      paths:
-        - path: /
-          pathType: Prefix
-  tls:
-    - secretName: coffee-journal-bff-tls
-      hosts:
-        - app.coffeesjournal.com
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  parentRefs:
+    - name: traefik
+      namespace: traefik
+      sectionName: https-coffee-journal
+  hostnames:
+    - app.coffeesjournal.com

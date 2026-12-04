@@ -50,3 +50,14 @@ app.kubernetes.io/name: {{ include "authgateway-bff.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
+{{/*
+Create the name of the service account to use
+*/}}
+{{- define "authgateway-bff.serviceAccountName" -}}
+{{- if .Values.serviceAccount.create }}
+{{- default (include "authgateway-bff.fullname" .) .Values.serviceAccount.name }}
+{{- else }}
+{{- default "default" .Values.serviceAccount.name }}
+{{- end }}
+{{- end }}
+

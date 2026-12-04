@@ -1,21 +1,20 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ template "authgateway-bff.fullname" . }}-svc  
-  labels:                          
-    app: {{ template "authgateway-bff.name" . }}    
+  name: {{ template "authgateway-bff.fullname" . }}-svc
+  labels:
+    app: {{ template "authgateway-bff.name" . }}
     chart: {{ template "authgateway-bff.chart" . }}
     release: {{ .Release.Name }}
 spec:
-  type: ClusterIP
+  type: {{ .Values.service.type }}
   ports:
-    - port: 5224
-      targetPort: 5224   
-      name: http       
-      protocol: TCP 
+    - port: {{ .Values.service.port }}
+      targetPort: http
+      name: http
+      protocol: TCP
   selector:
-    app: {{ template "authgateway-bff.name" . }}    
-    chart: {{ template "authgateway-bff.chart" . }}
+    app: {{ template "authgateway-bff.name" . }}
     release: {{ .Release.Name }}
 ---
 apiVersion: apps/v1
@@ -27,18 +26,44 @@ metadata:
     chart: {{ template "authgateway-bff.chart" . }}
     release: {{ .Release.Name }}
 spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  # Kept as app-only because Deployment.spec.selector is immutable in Kubernetes;
+  # changing it requires recreating existing Deployments.
   selector:
     matchLabels:
-      app: {{ template "authgateway-bff.name" . }}    
+      app: {{ template "authgateway-bff.name" . }}
   template:
     metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/config.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
       labels:
-        app: {{ template "authgateway-bff.name" . }}    
+        app: {{ template "authgateway-bff.name" . }}
         chart: {{ template "authgateway-bff.chart" . }}
         release: {{ .Release.Name }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
     spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "authgateway-bff.serviceAccountName" . }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
-        - name: {{ .Chart.Name }}          
+        - name: {{ .Chart.Name }}
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
@@ -47,7 +72,7 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.keycloak.secretName }}
                   key: {{ .Values.keycloak.clientSecretKey }}
-            - name: Redis__Password 
+            - name: Redis__Password
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.redis.secretName }}
@@ -56,13 +81,38 @@ spec:
             - configMapRef:
                 name: {{ include "authgateway-bff.fullname" . }}-config
           ports:
-            - containerPort: 5224
-              name: http  
-              protocol: TCP 
+            - containerPort: {{ .Values.service.port }}
+              name: http
+              protocol: TCP
+          {{- with .Values.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.resources }}
           resources:
-            requests:
-              memory: "256Mi"
-              cpu: "200m"
-            limits:
-              memory: "512Mi"
-              cpu: "500m"
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.volumeMounts }}
+          volumeMounts:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- with .Values.volumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -1,9 +1,7 @@
 {{- if .Values.ingress.enabled -}}
 {{- $fullName := include "authgateway-bff.fullname" . -}}
-{{- /* The Service in deployment.yaml is named "<fullname>-svc" and listens on
-       5224 (it does not use .Values.service.port), so target those explicitly. */ -}}
 {{- $svcName := printf "%s-svc" $fullName -}}
-{{- $svcPort := 5224 -}}
+{{- $svcPort := .Values.service.port -}}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

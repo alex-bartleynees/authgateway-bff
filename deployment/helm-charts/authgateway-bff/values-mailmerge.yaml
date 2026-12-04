@@ -35,21 +35,20 @@ keycloak:
   clientSecretKey: "MAILMERGE_CLIENT_SECRET"
   serverUrl: "https://identity.alexbartleynees.com"
 
+# TLS and the HTTP->HTTPS redirect are handled by the traefik Gateway (listener
+# https-mailmerge and the https-redirect route in portfolio-cluster).
+# Traefik has no request body limit by default; the API itself caps uploads
+# (spreadsheets and attachments) at 25 MB.
 ingress:
+  enabled: false
+
+httpRoute:
   enabled: true
-  className: "nginx"
   annotations:
-    cert-manager.io/cluster-issuer: "letsencrypt"
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
-    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
-    # Spreadsheets and attachments (the API caps uploads at 25 MB).
-    nginx.ingress.kubernetes.io/proxy-body-size: "30m"
-  hosts:
-    - host: mailmerge.alexbartleynees.com
-      paths:
-        - path: /
-          pathType: Prefix
-  tls:
-    - secretName: mailmerge-bff-tls
-      hosts:
-        - mailmerge.alexbartleynees.com
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  parentRefs:
+    - name: traefik
+      namespace: traefik
+      sectionName: https-mailmerge
+  hostnames:
+    - mailmerge.alexbartleynees.com

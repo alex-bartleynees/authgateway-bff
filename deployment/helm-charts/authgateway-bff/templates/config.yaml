@@ -11,12 +11,12 @@ data:
   OTEL_SERVICE_VERSION: {{ .Values.image.tag | quote }}
 
   # ASP.NET Core settings
-  ASPNETCORE_HTTP_PORTS: {{ .Values.config.aspNetCore.httpPorts | quote }}
   ASPNETCORE_URLS: {{ .Values.config.aspNetCore.urls | quote }}
   ASPNETCORE_FORWARDEDHEADERS_ENABLED: {{ .Values.config.aspNetCore.forwardedHeadersEnabled | quote }}
 
   # .NET Runtime settings
   DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: {{ .Values.config.dotnet.globalizationInvariant | quote }}
+  DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE: {{ .Values.config.dotnet.reloadConfigOnChange | default "false" | quote }}
 
   # Forwarded Headers configuration
   TrustedProxyNetwork: {{ .Values.config.forwardedHeaders.trustedProxyNetwork | default "10.244.0.0/16" | quote }}
@@ -45,7 +45,7 @@ data:
   {{- range $routeName, $route := .Values.config.reverseProxy.routes }}
   ReverseProxy__Routes__{{ $routeName }}__ClusterId: {{ $route.clusterId | quote }}
   ReverseProxy__Routes__{{ $routeName }}__Match__Path: {{ $route.match.path | quote }}
-  {{- if $route.order }}
+  {{- if hasKey $route "order" }}
   ReverseProxy__Routes__{{ $routeName }}__Order: {{ $route.order | quote }}
   {{- end }}
   {{- range $methodIndex, $method := $route.match.methods }}
