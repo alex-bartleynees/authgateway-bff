@@ -1,8 +1,8 @@
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine-amd64 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine-amd64 AS base
 WORKDIR /app
 EXPOSE 5224
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine-amd64 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine-amd64 AS build
 WORKDIR /src
 COPY ["authgateway-bff.csproj", "./"]
 RUN dotnet restore "authgateway-bff.csproj"
